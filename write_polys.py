@@ -1,0 +1,36 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+# PYTHON_ARGCOMPLETE_OK
+from itertools import chain
+
+PointType = tuple[float, float]
+PolyType = list[PointType]
+PolysType = list[PolyType]
+POLYS: PolysType = [
+    [(1.0, 2.5), (3.5, 4.0), (2.5, 1.5)],
+    [(7.0, 1.2), (5.1, 3.0), (0.5, 7.5), (0.8, 9.0)],
+    [(3.4, 6.3), (1.2, 0.5), (4.6, 9.2)],
+]
+
+
+class Point:
+    def __init__(self, x: float, y: float):
+        self.x = x
+        self.y = y
+
+
+class Bbox:
+    def __init__(self, p1: Point, p2: Point):
+        self.p1 = p1
+        self.p2 = p2
+
+
+def get_bbox(polys: PolysType = POLYS) -> tuple[PointType, PointType]:
+    return Bbox(
+        Point(min(x for x, _ in chain(*polys)), min(y for _, y in chain(*polys))),
+        Point(max(x for x, _ in chain(*polys)), max(y for _, y in chain(*polys))),
+    )
+
+
+if __name__ == "__main__":
+    print(get_bbox())
