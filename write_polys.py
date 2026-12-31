@@ -16,12 +16,12 @@ POLYS: PolysType = [
 
 
 class Field:
-    def __init__(self, offset: int):
+    def __init__(self, offset: int = 0):
         self.offset = offset
 
 
 class FieldFmt(Field):
-    def __init__(self, fmt: str, offset: int):
+    def __init__(self, fmt: str, offset: int = 0):
         super().__init__(offset)
         self.fmt = fmt
 
@@ -33,27 +33,30 @@ class FieldFmt(Field):
         if instance is None:
             return self
         _slice = slice(self.offset, self.offset + self.size)
-        return instance._buf[_slice]
+        tup = struct.unpack_from(self.fmt, instance._buf[_slice])
+        return tup[0] if len(tup) == 1 else tup
 
     def __set__(self, instance, val):
         _slice = slice(self.offset, self.offset + self.size)
-        instance._buf[_slice] = val
+        instance._buf[_slice] = struct.pack(self.fmt, val)
 
 
 class FieldCls(Field):
-    def __init__(self, cls: type[Buf], offset: int):
+    def __init__(self, cls: type[Buf], offset: int = 0):
         super().__init__(offset)
         self.cls = cls
 
     @property
     def size(self):
-        return self.cls.size
+        return self.cls._size
 
     def __get__(self, instance, owner=None):
         if instance is None:
             return self
         _slice = slice(self.offset, self.offset + self.size)
-        return self.cls(instance._buf[_slice])
+        obj = self.cls.__new__(self.cls)
+        obj._buf = instance._buf[_slice]
+        return obj
 
     def __set__(self, instance, val):
         _slice = slice(self.offset, self.offset + self.size)
@@ -66,23 +69,26 @@ class FieldMeta(type):
         for key, val in clsdict.items():
             if key[:2] == "__" and key[-2:] == "__":
                 continue
-            if issubclass(val, Field):
+            if isinstance(val, Field):
                 val.offset = offset
-            offset += val.size
+                offset += val.size
         clsdict["_size"] = offset
         return super().__new__(mcls, clsname, bases, clsdict)
 
 
 class Buf(metaclass=FieldMeta):
+    _buf: bytes | memoryview = None
+
     def __init__(self, buf: bytes | memoryview):
         self._buf = buf
 
 
 class Point(Buf):
-    x = Field("<d")
-    y = Field("<d")
+    x = FieldFmt("<d")
+    y = FieldFmt("<d")
 
     def __init__(self, x: float, y: float):
+        self._buf = bytearray(self._size)
         self.x = x
         self.y = y
 
@@ -91,10 +97,11 @@ class Point(Buf):
 
 
 class Bbox(Buf):
-    p1 = Field(Point)
-    p2 = Field(Point)
+    p1 = FieldCls(Point)
+    p2 = FieldCls(Point)
 
     def __init__(self, p1: Point, p2: Point):
+        self._buf = bytearray(self._size)
         self.p1 = p1
         self.p2 = p2
 
