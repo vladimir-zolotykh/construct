@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 # PYTHON_ARGCOMPLETE_OK
+from __future__ import annotations
 from itertools import chain
+import struct
 
 PointType = tuple[float, float]
 PolyType = list[PointType]
@@ -13,7 +15,73 @@ POLYS: PolysType = [
 ]
 
 
-class Point:
+class Field:
+    def __init__(self, offset: int):
+        self.offset = offset
+
+
+class FieldFmt(Field):
+    def __init__(self, fmt: str, offset: int):
+        super().__init__(offset)
+        self.fmt = fmt
+
+    @property
+    def size(self):
+        return struct.calcsize(self.fmt)
+
+    def __get__(self, instance, owner=None):
+        if instance is None:
+            return self
+        _slice = slice(self.offset, self.offset + self.size)
+        return instance._buf[_slice]
+
+    def __set__(self, instance, val):
+        _slice = slice(self.offset, self.offset + self.size)
+        instance._buf[_slice] = val
+
+
+class FieldCls(Field):
+    def __init__(self, cls: type[Buf], offset: int):
+        super().__init__(offset)
+        self.cls = cls
+
+    @property
+    def size(self):
+        return self.cls.size
+
+    def __get__(self, instance, owner=None):
+        if instance is None:
+            return self
+        _slice = slice(self.offset, self.offset + self.size)
+        return self.cls(instance._buf[_slice])
+
+    def __set__(self, instance, val):
+        _slice = slice(self.offset, self.offset + self.size)
+        instance._buf[_slice] = val._buf
+
+
+class FieldMeta(type):
+    def __new__(mcls, clsname, bases, clsdict):
+        offset: int = 0
+        for key, val in clsdict.items():
+            if key[:2] == "__" and key[-2:] == "__":
+                continue
+            if issubclass(val, Field):
+                val.offset = offset
+            offset += val.size
+        clsdict["_size"] = offset
+        return super().__new__(mcls, clsname, bases, clsdict)
+
+
+class Buf(metaclass=FieldMeta):
+    def __init__(self, buf: bytes | memoryview):
+        self._buf = buf
+
+
+class Point(Buf):
+    x = Field("<d")
+    y = Field("<d")
+
     def __init__(self, x: float, y: float):
         self.x = x
         self.y = y
@@ -22,7 +90,10 @@ class Point:
         return f"{type(self).__name__}({repr(self.x)}, {repr(self.y)})"
 
 
-class Bbox:
+class Bbox(Buf):
+    p1 = Field(Point)
+    p2 = Field(Point)
+
     def __init__(self, p1: Point, p2: Point):
         self.p1 = p1
         self.p2 = p2
