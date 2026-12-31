@@ -18,11 +18,17 @@ class Point:
         self.x = x
         self.y = y
 
+    def __repr__(self):
+        return f"{type(self).__name__}({repr(self.x)}, {repr(self.y)})"
+
 
 class Bbox:
     def __init__(self, p1: Point, p2: Point):
         self.p1 = p1
         self.p2 = p2
+
+    def __repr__(self) -> str:
+        return f"{type(self).__name__}({repr(self.p1)}, {repr(self.p2)})"
 
 
 def get_bbox(polys: PolysType = POLYS) -> tuple[PointType, PointType]:
