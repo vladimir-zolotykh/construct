@@ -118,3 +118,7 @@ def get_bbox(polys: PolysType = POLYS) -> tuple[PointType, PointType]:
 
 if __name__ == "__main__":
     print(get_bbox())
+
+
+def test_bbox_simple():
+    assert str(get_bbox()) == "Bbox(Point(0.5, 0.5), Point(7.0, 9.2))"
