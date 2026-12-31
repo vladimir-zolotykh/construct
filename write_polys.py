@@ -122,3 +122,12 @@ if __name__ == "__main__":
 
 def test_bbox_simple():
     assert str(get_bbox()) == "Bbox(Point(0.5, 0.5), Point(7.0, 9.2))"
+
+
+def test_point_buf():
+    p = Point(3.4, 6.7)
+    assert str(p) == "Point(3.4, 6.7)"
+    buf = bytearray(16)
+    buf[0:8] = struct.pack("<d", 3.4)
+    buf[8:16] = struct.pack("<d", 6.7)
+    assert p._buf == buf
