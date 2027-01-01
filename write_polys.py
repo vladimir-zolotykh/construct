@@ -131,3 +131,14 @@ def test_point_buf():
     buf[0:8] = struct.pack("<d", 3.4)
     buf[8:16] = struct.pack("<d", 6.7)
     assert p._buf == buf
+
+
+def test_bbox_buf():
+    bb = Bbox(Point(0.5, 0.5), Point(7.0, 9.2))
+    assert str(bb) == "Bbox(Point(0.5, 0.5), Point(7.0, 9.2))"
+    buf = bytearray(32)
+    p1 = Point(0.5, 0.5)
+    buf[0:16] = p1._buf
+    p2 = Point(7.0, 9.2)
+    buf[16:32] = p2._buf
+    assert buf == bb._buf
