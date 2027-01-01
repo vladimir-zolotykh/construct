@@ -161,9 +161,6 @@ def get_bbox(polys: PolysType = POLYS) -> tuple[PointType, PointType]:
     )
 
 
-if __name__ == "__main__":
-    print(get_bbox())
-
 _I = struct.Struct("<i")
 _DD = struct.Struct("<dd")
 
@@ -223,3 +220,7 @@ def unpack_polys(buf: bytearray) -> PolysType:
 def test_pack_polys():
     buf: bytearray = pack_polys(POLYS)
     assert POLYS == unpack_polys(buf)
+
+
+if __name__ == "__main__":
+    print(get_bbox())
