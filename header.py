@@ -84,10 +84,8 @@ class FieldMeta(type):
 
 
 class Buf(metaclass=FieldMeta):
-    _buf: bytes | memoryview = None
-
-    def __init__(self, buf: bytes | memoryview):
-        self._buf = buf
+    def __init__(self):
+        self._buf = bytearray(self._size)
 
 
 class Point(Buf):
@@ -95,7 +93,7 @@ class Point(Buf):
     y = FieldFmt("<d")
 
     def __init__(self, x: float, y: float):
-        self._buf = bytearray(self._size)
+        super().__init__()
         self.x = x
         self.y = y
 
@@ -114,7 +112,7 @@ class Bbox(Buf):
     p2 = FieldCls(Point)
 
     def __init__(self, p1: Point, p2: Point):
-        self._buf = bytearray(self._size)
+        super().__init__()
         self.p1 = p1
         self.p2 = p2
 
@@ -134,7 +132,7 @@ class Header(Buf):
     npolys = FieldFmt("<i")
 
     def __init__(self, code: int, bbox: Bbox, npolys: int):
-        self._buf = bytearray(self._size)
+        super().__init__()
         self.code = code
         self.bbox = bbox
         self.npolys = npolys
