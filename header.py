@@ -179,21 +179,18 @@ def pack_polys(polys: PolysType = POLYS) -> bytearray:
     buf = bytearray(calcsize(polys))
     npolys: int = len(polys)
     ptr: int = 0
-    sz: int = _I.size
-    _slice = slice(ptr, ptr + sz)
+    _slice = slice(ptr, ptr + _I.size)
     buf[_slice] = _I.pack(npolys)
-    ptr += sz
+    ptr += _I.size
     for poly in polys:
         npoints: int = len(poly)
-        sz = _I.size
-        _slice = slice(ptr, ptr + sz)
+        _slice = slice(ptr, ptr + _I.size)
         buf[_slice] = _I.pack(npoints)
-        ptr += sz
+        ptr += _I.size
         for point in poly:
-            sz = _DD.size
-            _slice = slice(ptr, ptr + sz)
+            _slice = slice(ptr, ptr + _DD.size)
             buf[_slice] = _DD.pack(*point)
-            ptr += sz
+            ptr += _DD.size
     return buf
 
 
