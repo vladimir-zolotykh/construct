@@ -93,6 +93,12 @@ class Point(Buf):
         self.x = x
         self.y = y
 
+    def __eq__(self, other) -> bool:
+        if isinstance(other, type(self)):
+            return self.x == other.x and self.y == other.y
+        else:
+            return NotImplemented
+
     def __repr__(self):
         return f"{type(self).__name__}({repr(self.x)}, {repr(self.y)})"
 
@@ -105,6 +111,12 @@ class Bbox(Buf):
         self._buf = bytearray(self._size)
         self.p1 = p1
         self.p2 = p2
+
+    def __eq__(self, other) -> bool:
+        if isinstance(other, type(self)):
+            return self.p1 == other.p1 and self.p2 == other.p2
+        else:
+            return NotImplemented
 
     def __repr__(self) -> str:
         return f"{type(self).__name__}({repr(self.p1)}, {repr(self.p2)})"
@@ -136,7 +148,7 @@ def get_bbox(polys: PolysType = POLYS) -> tuple[PointType, PointType]:
 def test_header():
     h = Header.default()
     assert h.code == 0x1234
-    assert str(h.bbox) == str(get_bbox(POLYS))
+    assert h.bbox == get_bbox(POLYS)
     assert h.npolys == len(POLYS)
 
 
