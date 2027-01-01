@@ -150,6 +150,13 @@ def test_header():
     assert h.code == 0x1234
     assert h.bbox == get_bbox(POLYS)
     assert h.npolys == len(POLYS)
+    buf = bytearray(Header._size)
+    buf[0:4] = struct.pack("<i", 0x1234)
+    # fmt: off
+    buf[4:4+32] = get_bbox(POLYS)._buf  # noqa: E226
+    buf[4+32:4+32+4] = struct.pack("<i", len(POLYS))  # noqa: E226
+    # fmt: on
+    assert buf == h._buf
 
 
 if __name__ == "__main__":
