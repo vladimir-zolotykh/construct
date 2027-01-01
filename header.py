@@ -23,12 +23,12 @@ class Field(ABC):
 
     @property
     @abstractmethod
-    def size(self):
+    def fldsize(self):
         pass
 
     @property
     def _slice(self) -> slice:
-        return slice(self.offset, self.offset + self.size)
+        return slice(self.offset, self.offset + self.fldsize)
 
 
 class FieldFmt(Field):
@@ -37,7 +37,7 @@ class FieldFmt(Field):
         self.fmt = fmt
 
     @property
-    def size(self):
+    def fldsize(self):
         return struct.calcsize(self.fmt)
 
     def __get__(self, instance, owner=None):
@@ -56,7 +56,7 @@ class FieldCls(Field):
         self.cls = cls
 
     @property
-    def size(self):
+    def fldsize(self):
         return self.cls._size
 
     def __get__(self, instance, owner=None):
@@ -78,14 +78,26 @@ class FieldMeta(type):
                 continue
             if isinstance(val, Field):
                 val.offset = offset
-                offset += val.size
+                offset += val.fldsize
         clsdict["_size"] = offset
         return super().__new__(mcls, clsname, bases, clsdict)
 
 
+class classproperty:
+    def __init__(self, func):
+        self.func = func
+
+    def __get__(self, instance, owner):
+        return self.func(owner)
+
+
 class Buf(metaclass=FieldMeta):
+    @classproperty
+    def clsize(cls):
+        return cls._size
+
     def __init__(self):
-        self._buf = bytearray(self._size)
+        self._buf = bytearray(self.clsize)
 
 
 class Point(Buf):
