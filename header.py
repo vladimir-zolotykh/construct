@@ -20,6 +20,10 @@ class Field:
     def __init__(self, offset: int = 0):
         self.offset = offset
 
+    @property
+    def _slice(self) -> slice:
+        return slice(self.offset, self.offset + self.size)
+
 
 class FieldFmt(Field):
     def __init__(self, fmt: str, offset: int = 0):
@@ -33,13 +37,11 @@ class FieldFmt(Field):
     def __get__(self, instance, owner=None):
         if instance is None:
             return self
-        _slice = slice(self.offset, self.offset + self.size)
-        tup = struct.unpack_from(self.fmt, instance._buf[_slice])
+        tup = struct.unpack_from(self.fmt, instance._buf[self._slice])
         return tup[0] if len(tup) == 1 else tup
 
     def __set__(self, instance, val):
-        _slice = slice(self.offset, self.offset + self.size)
-        instance._buf[_slice] = struct.pack(self.fmt, val)
+        instance._buf[self._slice] = struct.pack(self.fmt, val)
 
 
 class FieldCls(Field):
@@ -54,14 +56,12 @@ class FieldCls(Field):
     def __get__(self, instance, owner=None):
         if instance is None:
             return self
-        _slice = slice(self.offset, self.offset + self.size)
         obj = self.cls.__new__(self.cls)
-        obj._buf = instance._buf[_slice]
+        obj._buf = instance._buf[self._slice]
         return obj
 
     def __set__(self, instance, val):
-        _slice = slice(self.offset, self.offset + self.size)
-        instance._buf[_slice] = val._buf
+        instance._buf[self._slice] = val._buf
 
 
 class FieldMeta(type):
