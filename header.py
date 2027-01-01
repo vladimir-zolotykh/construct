@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 # PYTHON_ARGCOMPLETE_OK
 from __future__ import annotations
+from abc import ABC, abstractmethod
 from typing import Self
 from itertools import chain
 import struct
@@ -16,9 +17,14 @@ POLYS: PolysType = [
 ]
 
 
-class Field:
+class Field(ABC):
     def __init__(self, offset: int = 0):
         self.offset = offset
+
+    @property
+    @abstractmethod
+    def size(self):
+        pass
 
     @property
     def _slice(self) -> slice:
