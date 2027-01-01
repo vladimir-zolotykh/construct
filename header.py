@@ -163,3 +163,63 @@ def get_bbox(polys: PolysType = POLYS) -> tuple[PointType, PointType]:
 
 if __name__ == "__main__":
     print(get_bbox())
+
+_I = struct.Struct("<i")
+_DD = struct.Struct("<dd")
+
+
+def calcsize(polys: PolysType = POLYS) -> int:
+    ptr: int = 0
+    ptr += _I.size  # <npolys>
+    for poly in polys:
+        ptr += _I.size  # <npoints>
+        for point in poly:
+            ptr += _DD.size  # tuple[float, float]
+    return ptr
+
+
+def pack_polys(polys: PolysType = POLYS) -> bytearray:
+    buf = bytearray(calcsize(polys))
+    npolys: int = len(polys)
+    ptr: int = 0
+    sz: int = _I.size
+    _slice = slice(ptr, ptr + sz)
+    buf[_slice] = _I.pack(npolys)
+    ptr += sz
+    for poly in polys:
+        npoints: int = len(poly)
+        sz = _I.size
+        _slice = slice(ptr, ptr + sz)
+        buf[_slice] = _I.pack(npoints)
+        ptr += sz
+        for point in poly:
+            sz = _DD.size
+            _slice = slice(ptr, ptr + sz)
+            buf[_slice] = _DD.pack(*point)
+            ptr += sz
+    return buf
+
+
+def unpack_polys(buf: bytearray) -> PolysType:
+    ptr: int = 0
+    _slice = slice(ptr, ptr + _I.size)
+    npolys: int = _I.unpack_from(buf[_slice])[0]
+    ptr += _I.size
+    polys: PolyType = []
+    for _ in range(npolys):
+        _slice = slice(ptr, ptr + _I.size)
+        npoints: int = _I.unpack_from(buf[_slice])[0]
+        ptr += _I.size
+        poly: PolyType = []
+        for _ in range(npoints):
+            _slice = slice(ptr, ptr + _DD.size)
+            point: PointType = _DD.unpack_from(buf[_slice])
+            ptr += _DD.size
+            poly.append(point)
+        polys.append(poly)
+    return polys
+
+
+def test_pack_polys():
+    buf: bytearray = pack_polys(POLYS)
+    assert POLYS == unpack_polys(buf)
