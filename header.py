@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 # PYTHON_ARGCOMPLETE_OK
 from __future__ import annotations
+from typing import Self
 from itertools import chain
 import struct
 
@@ -109,11 +110,34 @@ class Bbox(Buf):
         return f"{type(self).__name__}({repr(self.p1)}, {repr(self.p2)})"
 
 
+class Header(Buf):
+    code = FieldFmt("<i")
+    bbox = FieldCls(Bbox)
+    npolys = FieldFmt("<i")
+
+    def __init__(self, code: int, bbox: Bbox, npolys: int):
+        self._buf = bytearray(self._size)
+        self.code = code
+        self.bbox = bbox
+        self.npolys = npolys
+
+    @classmethod
+    def default(cls) -> Self:
+        return Header(0x1234, get_bbox(POLYS), len(POLYS))
+
+
 def get_bbox(polys: PolysType = POLYS) -> tuple[PointType, PointType]:
     return Bbox(
         Point(min(x for x, _ in chain(*polys)), min(y for _, y in chain(*polys))),
         Point(max(x for x, _ in chain(*polys)), max(y for _, y in chain(*polys))),
     )
+
+
+def test_header():
+    h = Header.default()
+    assert h.code == 0x1234
+    assert str(h.bbox) == str(get_bbox(POLYS))
+    assert h.npolys == len(POLYS)
 
 
 if __name__ == "__main__":
