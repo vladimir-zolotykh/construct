@@ -175,40 +175,43 @@ def calcsize(polys: PolysType = POLYS) -> int:
     return ptr
 
 
+SLICES: list[slice] = []
+
+
 def pack_polys(polys: PolysType = POLYS) -> bytearray:
     buf = bytearray(calcsize(polys))
     npolys: int = len(polys)
     ptr: int = 0
     _slice = slice(ptr, ptr + _I.size)
+    SLICES.append(repr(_slice))
     buf[_slice] = _I.pack(npolys)
     ptr += _I.size
     for poly in polys:
         npoints: int = len(poly)
         _slice = slice(ptr, ptr + _I.size)
+        SLICES.append(repr(_slice))
         buf[_slice] = _I.pack(npoints)
         ptr += _I.size
         for point in poly:
             _slice = slice(ptr, ptr + _DD.size)
+            SLICES.append(repr(_slice))
             buf[_slice] = _DD.pack(*point)
             ptr += _DD.size
+    print(len(SLICES))
     return buf
 
 
 def unpack_polys(buf: bytearray) -> PolysType:
-    ptr: int = 0
-    _slice = slice(ptr, ptr + _I.size)
+    _slice = eval(SLICES.pop(0))
     npolys: int = _I.unpack_from(buf[_slice])[0]
-    ptr += _I.size
     polys: PolyType = []
     for _ in range(npolys):
-        _slice = slice(ptr, ptr + _I.size)
+        _slice = eval(SLICES.pop(0))
         npoints: int = _I.unpack_from(buf[_slice])[0]
-        ptr += _I.size
         poly: PolyType = []
         for _ in range(npoints):
-            _slice = slice(ptr, ptr + _DD.size)
+            _slice = eval(SLICES.pop(0))
             point: PointType = _DD.unpack_from(buf[_slice])
-            ptr += _DD.size
             poly.append(point)
         polys.append(poly)
     return polys
@@ -220,4 +223,5 @@ def test_pack_polys():
 
 
 if __name__ == "__main__":
-    print(get_bbox())
+    # print(get_bbox())
+    test_pack_polys()
