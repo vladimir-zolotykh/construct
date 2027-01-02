@@ -28,21 +28,17 @@ def pack_polys(polys: PolysType = POLYS) -> bytearray:
     slices = iter(slices)
     buf = bytearray(nbytes)
     npolys: int = len(polys)
-    _slice = next(slices)
-    buf[_slice] = _I.pack(npolys)
+    buf[next(slices)] = _I.pack(npolys)
     for poly in polys:
         npoints: int = len(poly)
-        _slice = next(slices)
-        buf[_slice] = _I.pack(npoints)
+        buf[next(slices)] = _I.pack(npoints)
         for point in poly:
-            _slice = next(slices)
-            buf[_slice] = _DD.pack(*point)
+            buf[next(slices)] = _DD.pack(*point)
     return buf
 
 
 def unpack_polys(buf: bytearray) -> PolysType:
-    _, slices = calcsize(POLYS)
-    slices = iter(slices)
+    slices = iter(calcsize(POLYS)[1])
     npolys: int = _I.unpack_from(buf[next(slices)])[0]
     polys: PolyType = []
     for _ in range(npolys):
