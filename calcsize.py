@@ -54,13 +54,18 @@ def pack_polys(polys: PolysType = POLYS) -> bytearray:
 
 
 def unpack_polys(buf: bytearray) -> PolysType:
-    npolys: int = _I.unpack_from(buf[eval(SLICES.pop(0))])[0]
+    nbytes, slices = calcsize(POLYS)
+    slices = iter(slices)
+    # npolys: int = _I.unpack_from(buf[eval(SLICES.pop(0))])[0]
+    npolys: int = _I.unpack_from(buf[next(slices)])[0]
     polys: PolyType = []
     for _ in range(npolys):
-        npoints: int = _I.unpack_from(buf[eval(SLICES.pop(0))])[0]
+        # npoints: int = _I.unpack_from(buf[eval(SLICES.pop(0))])[0]
+        npoints: int = _I.unpack_from(buf[next(slices)])[0]
         poly: PolyType = []
         for _ in range(npoints):
-            point: PointType = _DD.unpack_from(buf[eval(SLICES.pop(0))])
+            # point: PointType = _DD.unpack_from(buf[eval(SLICES.pop(0))])
+            point: PointType = _DD.unpack_from(buf[next(slices)])
             poly.append(point)
         polys.append(poly)
     return polys
