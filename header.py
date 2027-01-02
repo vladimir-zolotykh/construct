@@ -3,7 +3,7 @@
 # PYTHON_ARGCOMPLETE_OK
 from __future__ import annotations
 from abc import ABC, abstractmethod
-from typing import Self
+from typing import Iterator, Self
 from itertools import chain
 import struct
 
@@ -165,21 +165,26 @@ _I = struct.Struct("<i")
 _DD = struct.Struct("<dd")
 
 
-def calcsize(polys: PolysType = POLYS) -> int:
+def calcsize(polys: PolysType = POLYS) -> tuple[int, list[slice]]:
+    slices: list[slice] = []
     ptr: int = 0
+    slices.append(slice(ptr, ptr + _I.size))
     ptr += _I.size  # <npolys>
     for poly in polys:
+        slices.append(slice(ptr, ptr + _I.size))
         ptr += _I.size  # <npoints>
         for point in poly:
+            slices.append(slice(ptr, ptr + _DD.size))
             ptr += _DD.size  # tuple[float, float]
-    return ptr
+    return ptr, slices
 
 
 SLICES: list[slice] = []
 
 
 def pack_polys(polys: PolysType = POLYS) -> bytearray:
-    buf = bytearray(calcsize(polys))
+    nbytes, slices = calcsize(polys)
+    buf = bytearray(nbytes)
     npolys: int = len(polys)
     ptr: int = 0
     _slice = slice(ptr, ptr + _I.size)
