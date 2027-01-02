@@ -23,31 +23,22 @@ def calcsize(polys: PolysType = POLYS) -> tuple[int, list[slice]]:
     return ptr, slices
 
 
-SLICES: list[slice] = []
-
-
 def pack_polys(polys: PolysType = POLYS) -> bytearray:
     nbytes, slices = calcsize(polys)
     slices = iter(slices)
     buf = bytearray(nbytes)
     npolys: int = len(polys)
     ptr: int = 0
-    # _slice = slice(ptr, ptr + _I.size)
     _slice = next(slices)
-    SLICES.append(repr(_slice))
     buf[_slice] = _I.pack(npolys)
     ptr += _I.size
     for poly in polys:
         npoints: int = len(poly)
-        # _slice = slice(ptr, ptr + _I.size)
         _slice = next(slices)
-        SLICES.append(repr(_slice))
         buf[_slice] = _I.pack(npoints)
         ptr += _I.size
         for point in poly:
-            # _slice = slice(ptr, ptr + _DD.size)
             _slice = next(slices)
-            SLICES.append(repr(_slice))
             buf[_slice] = _DD.pack(*point)
             ptr += _DD.size
     return buf
